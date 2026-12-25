@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { MIN, fmtDuration } from '../domain/time';
 import { useStore } from '../store';
 import { demoData } from '../seed';
+import { ConfirmButton } from '../components/ConfirmButton';
 
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const fromHHMM = (s: string) => {
@@ -32,6 +33,16 @@ export function Settings() {
     a.download = `roles-tasks-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
+  };
+
+  const copyData = async () => {
+    const { roles, tasks, blocks, settings, suggestionLog } = s;
+    try {
+      await navigator.clipboard.writeText(JSON.stringify({ roles, tasks, blocks, settings, suggestionLog }));
+      s.setToast({ id: String(Date.now()), text: 'הנתונים הועתקו' });
+    } catch {
+      s.setToast({ id: String(Date.now()), text: 'ההעתקה לא הצליחה בדפדפן הזה' });
+    }
   };
 
   const importData = async (f: File) => {
@@ -129,24 +140,13 @@ export function Settings() {
           <button className="btn" onClick={exportData}>ייצוא לקובץ</button>
           <button className="btn" onClick={() => file.current?.click()}>ייבוא מקובץ</button>
           <input ref={file} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importData(e.target.files[0])} />
-          <button
-            className="btn"
-            onClick={() => {
-              if (confirm('לטעון שבוע לדוגמה? הנתונים הקיימים יוחלפו.')) {
-                s.importData({ ...demoData(Date.now()), settings: { ...st, onboarded: true } });
-              }
-            }}
-          >
+          <button className="btn" onClick={copyData}>העתקה כטקסט</button>
+          <ConfirmButton question="לטעון שבוע לדוגמה? הנתונים הקיימים יוחלפו." onConfirm={() => s.importData({ ...demoData(Date.now()), settings: { ...st, onboarded: true } })}>
             טעינת נתוני דוגמה
-          </button>
-          <button
-            className="btn danger"
-            onClick={() => {
-              if (confirm('למחוק את כל המידע מהמכשיר? אי אפשר לשחזר.')) s.resetAll();
-            }}
-          >
+          </ConfirmButton>
+          <ConfirmButton className="btn danger" question="למחוק את כל המידע מהמכשיר? אי אפשר לשחזר." onConfirm={s.resetAll}>
             מחיקת כל המידע
-          </button>
+          </ConfirmButton>
         </div>
       </section>
     </div>

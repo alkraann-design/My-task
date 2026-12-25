@@ -15,7 +15,7 @@ const TABS = [
   { id: 'week', label: 'שבוע', ico: '📅' },
   { id: 'inbox', label: 'קליטה', ico: '📥' },
   { id: 'roles', label: 'תפקידים', ico: '🎭' },
-  { id: 'settings', label: 'הגדרות', ico: '⚙️' },
+  { id: 'prefs', label: 'הגדרות', ico: '⚙️' },
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 
@@ -23,12 +23,24 @@ export function App() {
   const onboarded = useStore((s) => s.settings.onboarded);
   const focus = useStore((s) => s.focus);
   const inboxCount = useStore((s) => s.tasks.filter((t) => t.roleId === null && t.status === 'open').length);
-  const [tab, setTab] = useState<Tab>(() => (location.hash.slice(1) as Tab) || 'today');
+  const [tab, setTab] = useState<Tab>(() => {
+    const h = location.hash.slice(1);
+    return TABS.some((t) => t.id === h) ? (h as Tab) : 'today';
+  });
 
   useEffect(() => {
     history.replaceState(null, '', `#${tab}`);
     window.scrollTo(0, 0);
   }, [tab]);
+
+  useEffect(() => {
+    const onHash = () => {
+      const h = location.hash.slice(1);
+      if (TABS.some((t) => t.id === h)) setTab(h as Tab);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   useAutoFocus();
 
@@ -47,7 +59,7 @@ export function App() {
         {tab === 'week' && <Week />}
         {tab === 'inbox' && <Inbox />}
         {tab === 'roles' && <Roles />}
-        {tab === 'settings' && <Settings />}
+        {tab === 'prefs' && <Settings />}
       </main>
       <nav className="nav" aria-label="ניווט ראשי">
         {TABS.map((t) => (
