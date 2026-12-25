@@ -3,6 +3,8 @@ import { MIN, fmtDuration } from '../domain/time';
 import { useStore } from '../store';
 import { demoData } from '../seed';
 import { ConfirmButton } from '../components/ConfirmButton';
+import { deleteAccount, pull, setLocalOnly, signOut, useSync } from '../sync/engine';
+import { fmtTime, relDay } from '../domain/time';
 
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const fromHHMM = (s: string) => {
@@ -105,6 +107,8 @@ export function Settings() {
         </label>
       </section>
 
+      <Account />
+
       <section className="card stack">
         <h2>חיבורים</h2>
         {['Google Calendar', 'Outlook Calendar'].map((n) => (
@@ -114,7 +118,7 @@ export function Settings() {
           </div>
         ))}
         <p className="small muted" style={{ margin: 0 }}>
-          הגרסה הזו שומרת הכול על המכשיר בלבד. סנכרון יומנים דורש שרת ויתווסף בשלב הבא.
+          חיבור ליומנים חיצוניים יתווסף בשלב הבא.
         </p>
       </section>
 
@@ -150,5 +154,72 @@ export function Settings() {
         </div>
       </section>
     </div>
+  );
+}
+
+const STATUS: Record<string, string> = {
+  off: 'לא מסונכרן',
+  syncing: 'מסנכרן…',
+  synced: 'מסונכרן',
+  offline: 'אין חיבור. השינויים יישלחו כשהחיבור יחזור',
+  error: 'שגיאת סנכרון',
+};
+
+function Account() {
+  const sync = useSync();
+  const st = useStore((s) => s.setToast);
+  if (!sync.enabled) {
+    return (
+      <section className="card stack">
+        <h2>חשבון</h2>
+        <p className="small muted" style={{ margin: 0 }}>הגרסה הזו לא מחוברת לשרת, ולכן הנתונים נשמרים רק במכשיר הזה.</p>
+      </section>
+    );
+  }
+  if (!sync.session) {
+    return (
+      <section className="card stack">
+        <h2>חשבון</h2>
+        <p className="small muted" style={{ margin: 0 }}>את עובדת בלי חשבון, והנתונים נשמרים רק במכשיר הזה. עם חשבון הם יגובו ויהיו זמינים בכל מכשיר.</p>
+        <button className="btn primary" style={{ alignSelf: 'flex-start' }} onClick={() => setLocalOnly(false)}>
+          כניסה או יצירת חשבון
+        </button>
+      </section>
+    );
+  }
+  const color = sync.status === 'synced' ? 'var(--ok)' : sync.status === 'error' ? 'var(--danger)' : 'var(--warn)';
+  return (
+    <section className="card stack">
+      <h2>חשבון</h2>
+      <div className="row spread wrap">
+        <span dir="ltr">{sync.session.user.email}</span>
+        <span className="row small" role="status" style={{ gap: 6 }}>
+          <span className="dot" style={{ background: color }} />
+          {STATUS[sync.status]}
+          {sync.pending > 0 && sync.status !== 'synced' && ` (${sync.pending} שינויים ממתינים)`}
+        </span>
+      </div>
+      {sync.lastSyncedAt && <div className="small muted">סנכרון אחרון: {relDay(sync.lastSyncedAt, Date.now())} {fmtTime(sync.lastSyncedAt)}</div>}
+      {sync.status === 'error' && sync.error && <div className="small" style={{ color: 'var(--danger)' }} dir="ltr">{sync.error}</div>}
+      <div className="row wrap">
+        <button className="btn" onClick={() => pull()}>סנכרון עכשיו</button>
+        <ConfirmButton
+          question={sync.pending ? `יש ${sync.pending} שינויים שעוד לא נשמרו בשרת. להתנתק בכל זאת?` : 'להתנתק? הנתונים יימחקו מהמכשיר הזה ויישארו בחשבון.'}
+          onConfirm={() => signOut()}
+        >
+          התנתקות
+        </ConfirmButton>
+        <ConfirmButton
+          className="btn danger"
+          question="למחוק את החשבון ואת כל המשימות לצמיתות?"
+          onConfirm={async () => {
+            const err = await deleteAccount();
+            st({ id: String(Date.now()), text: err ? `המחיקה נכשלה: ${err}` : 'החשבון נמחק' });
+          }}
+        >
+          מחיקת החשבון
+        </ConfirmButton>
+      </div>
+    </section>
   );
 }

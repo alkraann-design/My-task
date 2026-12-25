@@ -9,6 +9,8 @@ import { Roles } from './screens/Roles';
 import { Settings } from './screens/Settings';
 import { Focus } from './screens/Focus';
 import { Onboarding } from './screens/Onboarding';
+import { Auth } from './screens/Auth';
+import { useSync } from './sync/engine';
 
 const TABS = [
   { id: 'today', label: 'היום שלי', ico: '☀️' },
@@ -43,6 +45,22 @@ export function App() {
   }, []);
 
   useAutoFocus();
+
+  const sync = useSync();
+  const signedIn = !!sync.session;
+  if (sync.enabled && !sync.ready) return <div className="empty" style={{ paddingTop: 80 }}>טוען…</div>;
+  if (sync.enabled && !signedIn && !sync.localOnly) {
+    return (
+      <div className="app">
+        <Auth />
+        <Toast />
+      </div>
+    );
+  }
+  // Signed in on a new device: wait for the account's data before deciding on onboarding.
+  if (signedIn && !onboarded && !sync.lastSyncedAt && sync.status !== 'error' && sync.status !== 'offline') {
+    return <div className="empty" style={{ paddingTop: 80 }} role="status">טוען את הנתונים שלך…</div>;
+  }
 
   if (!onboarded) {
     return (

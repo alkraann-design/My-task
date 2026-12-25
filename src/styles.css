@@ -92,7 +92,7 @@ h3 { font-size: 1rem; }
 .icon-btn { border: 0; background: transparent; cursor: pointer; padding: 6px; border-radius: 8px; font-size: 1.05rem; }
 .icon-btn:hover { background: var(--line); }
 
-input[type='text'], input[type='number'], input[type='datetime-local'], input[type='time'], input[type='date'], select, textarea {
+input[type='text'], input[type='email'], input[type='password'], input[type='number'], input[type='datetime-local'], input[type='time'], input[type='date'], select, textarea {
   width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card);
 }
 textarea { resize: vertical; min-height: 60px; }

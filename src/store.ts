@@ -72,6 +72,8 @@ interface Actions {
   setFocus(f: UI['focus']): void;
   saveSettings(s: Partial<Settings>): void;
   importData(d: Partial<Data>): void;
+  /** Sync: replace synced data, keeping UI state and undo history. */
+  replaceData(d: Pick<Data, 'roles' | 'tasks' | 'blocks' | 'suggestionLog'> & { settings?: Partial<Settings> }): void;
   resetAll(): void;
 }
 
@@ -416,6 +418,15 @@ export const useStore = create<Store>()(
         },
         importData(d) {
           set({ ...initialData, ...d, settings: { ...DEFAULT_SETTINGS, ...d.settings } });
+        },
+        replaceData(d) {
+          set({
+            roles: d.roles,
+            tasks: d.tasks,
+            blocks: d.blocks,
+            suggestionLog: d.suggestionLog,
+            settings: d.settings ? { ...DEFAULT_SETTINGS, ...d.settings } : get().settings,
+          });
         },
         resetAll() {
           set({ ...initialData, reschedule: null, toast: null, focus: null });
